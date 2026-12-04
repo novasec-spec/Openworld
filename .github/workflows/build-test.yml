@@ -1,0 +1,61 @@
+# Compiles the project and runs Unreal automation tests on a self-hosted Windows machine with UE installed.
+#
+# Runner setup (see Docs/BuildEnvironment.md):
+#   - Windows runner registered with labels: self-hosted, Windows, unreal
+#   - Unreal Engine matching NovaCity.uproject EngineAssociation, Visual Studio 2022 C++ workload, Git LFS
+#   - Optional repository variable UE_ROOT (Settings > Secrets and variables > Actions > Variables)
+#
+# Security: this workflow never runs for pull requests from forks, so outside code cannot execute on the
+# build machine.
+name: Build and Test (Unreal)
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unreal-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Compile + automation tests (Win64)
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, Windows, unreal]
+    timeout-minutes: 240
+    env:
+      UE_ROOT: ${{ vars.UE_ROOT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          clean: false # keep Intermediate/ between runs for incremental builds
+
+      - name: Compile editor target
+        shell: powershell
+        run: ./Tools/Build.ps1 -Target NovaCityEditor -Configuration Development
+
+      - name: Compile game target
+        shell: powershell
+        run: ./Tools/Build.ps1 -Target NovaCity -Configuration Development
+
+      - name: Run automation tests
+        shell: powershell
+        run: ./Tools/RunTests.ps1 -Filter Nova.
+
+      - name: Upload logs and test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unreal-logs-${{ github.run_number }}
+          path: |
+            Saved/Logs/
+            Saved/Automation/
+          if-no-files-found: warn
+          retention-days: 14

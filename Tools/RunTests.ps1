@@ -1,0 +1,59 @@
+# Copyright Nova City Project. All Rights Reserved.
+# Runs Unreal automation tests headless and fails if any test fails or none ran.
+#   .\Tools\RunTests.ps1                 -> all tests under "Nova."
+#   .\Tools\RunTests.ps1 -Filter Nova.Core
+param(
+    [string]$Filter = 'Nova.',
+    [string]$EngineRoot,
+    [switch]$WithRendering
+)
+
+. (Join-Path $PSScriptRoot 'NovaCommon.ps1')
+
+$engine = Resolve-NovaEngineRoot -EngineRoot $EngineRoot
+$editorCmd = Join-Path $engine 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
+if (-not (Test-Path $editorCmd)) { throw "UnrealEditor-Cmd.exe not found at $editorCmd" }
+
+$reportDir = Join-Path $script:RepoRoot 'Saved\Automation\Reports'
+$logFile = Join-Path $script:RepoRoot 'Saved\Logs\NovaAutomation.log'
+if (Test-Path $reportDir) { Remove-Item -Recurse -Force $reportDir }
+New-Item -ItemType Directory -Force -Path $reportDir | Out-Null
+
+$arguments = @(
+    $script:ProjectFile,
+    "-ExecCmds=Automation RunTests $Filter",
+    '-TestExit=Automation Test Queue Empty',
+    "-ReportExportPath=$reportDir",
+    "-abslog=$logFile",
+    '-unattended', '-nopause', '-nosplash', '-nosound', '-stdout', '-FullStdOutLogOutput'
+)
+if (-not $WithRendering) { $arguments += '-nullrhi' }
+
+Write-Host ">> $editorCmd $($arguments -join ' ')"
+& $editorCmd @arguments
+$editorExit = $LASTEXITCODE
+
+$indexFile = Join-Path $reportDir 'index.json'
+if (-not (Test-Path $indexFile)) {
+    throw "No automation report produced (editor exit code $editorExit). See $logFile"
+}
+
+$report = Get-Content -Raw -Path $indexFile | ConvertFrom-Json
+$succeeded = [int](Get-NovaJsonValue $report 'succeeded' 0) + [int](Get-NovaJsonValue $report 'succeededWithWarnings' 0)
+$failed = [int](Get-NovaJsonValue $report 'failed' 0)
+$notRun = [int](Get-NovaJsonValue $report 'notRun' 0)
+Write-Host "Automation results: $succeeded passed, $failed failed, $notRun not run (filter '$Filter')."
+
+foreach ($test in @(Get-NovaJsonValue $report 'tests' @())) {
+    if ((Get-NovaJsonValue $test 'state') -eq 'Fail') {
+        Write-Host "FAILED: $(Get-NovaJsonValue $test 'fullTestPath')"
+        foreach ($entry in @(Get-NovaJsonValue $test 'entries' @())) {
+            $logEvent = Get-NovaJsonValue $entry 'event'
+            if ((Get-NovaJsonValue $logEvent 'type') -eq 'Error') { Write-Host "    $(Get-NovaJsonValue $logEvent 'message')" }
+        }
+    }
+}
+
+if ($failed -gt 0) { throw "$failed automation test(s) failed." }
+if ($succeeded -eq 0) { throw "No automation tests matched '$Filter'." }
+if ($editorExit -ne 0) { throw "Editor exited with code $editorExit although tests passed. See $logFile" }
