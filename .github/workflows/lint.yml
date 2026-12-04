@@ -18,7 +18,7 @@ jobs:
     name: Repository hygiene
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           lfs: false # LFS files must appear as pointers so the check can verify them.
       - uses: actions/setup-python@v5
@@ -31,7 +31,7 @@ jobs:
     name: C++ formatting (clang-format 18)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Check formatting
         run: |
           clang-format-18 --version
@@ -41,7 +41,7 @@ jobs:
     name: PowerShell syntax
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Parse build scripts
         shell: pwsh
         run: |
@@ -60,7 +60,7 @@ jobs:
     name: Workflow lint (actionlint)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: actionlint
         run: |
           bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7

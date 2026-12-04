@@ -28,7 +28,7 @@ jobs:
     env:
       UE_ROOT: ${{ vars.UE_ROOT }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           lfs: true
           clean: false # keep Intermediate/ between runs for incremental builds

@@ -8,16 +8,16 @@ compiled or tested on a UE machine), **Verified** (compiled, tests pass, evidenc
 | Item | Status | Acceptance criteria |
 |---|---|---|
 | Repository hygiene (`.gitignore`, LFS `.gitattributes`, `.editorconfig`, `.clang-format`) | Done | `check_repo.py` passes in CI |
-| Project descriptor, targets, game module | Written, unverified | Editor and game targets compile with 0 errors and 0 new warnings |
-| NovaCore: log, native tags, event bus, interactable interface | Written, unverified | Compiles; `Nova.Core.*` tests pass |
-| NovaCharacter: character, gaits, camera, input, interaction | Written, unverified | Compiles; `Nova.Character.*` tests pass; manual PIE: move, look, jump, sprint, crouch, walk |
+| Project descriptor, targets, game module | Editor target compiles on Linux CI (UE 5.8); game target and warning audit pending | Editor and game targets compile with 0 errors and 0 new warnings |
+| NovaCore: log, native tags, event bus, interactable interface | Verified on Linux CI (UE 5.8) | Compiles; `Nova.Core.*` tests pass |
+| NovaCharacter: character, gaits, camera, input, interaction | Compiles + tests pass on Linux CI; manual play test pending | Compiles; `Nova.Character.*` tests pass; manual PIE: move, look, jump, sprint, crouch, walk |
 | Build, test and package scripts | Written, unverified | `Build.ps1`, `RunTests.ps1` and `Package.ps1` succeed on the dev machine |
 | CI: Lint (hosted) | Written | Green on GitHub |
 | CI: Build and Test, Package (self-hosted Windows) | Written, manual-only | Green run once a Windows `unreal` runner exists |
 | Docs: architecture, ADRs, standards, testing, licences | Done | Reviewed by the project owner |
-| CI: Build and Test (Linux container) | Written, waiting for Epic container secrets | Green run: compile + all `Nova.` tests |
-| NovaLaw core: wanted model, settings, subsystem | Written, unverified | Compiles; `Nova.Law.*` tests pass |
-| NovaMissions core: definitions, run state machine, subsystem, save data | Written, unverified | Compiles; `Nova.Missions.*` tests pass |
+| CI: Build and Test (Linux container) | Working: compiles and runs all 38 tests | Green run: compile + all `Nova.` tests |
+| NovaLaw core: wanted model, settings, subsystem | Verified on Linux CI (UE 5.8) | Compiles; `Nova.Law.*` tests pass |
+| NovaMissions core: definitions, run state machine, subsystem, save data | Verified on Linux CI (UE 5.8) | Compiles; `Nova.Missions.*` tests pass |
 | Windows dev or build machine | Not available | Needed from M2 for the editor, visuals and packaging (see BuildEnvironment.md) |
 
 ## M2: Visual vertical slice

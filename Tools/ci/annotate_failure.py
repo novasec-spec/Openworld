@@ -14,10 +14,11 @@ import sys
 from pathlib import Path
 
 ERROR_PATTERNS = [
-    re.compile(r"\berror\b[: ]", re.IGNORECASE),
+    re.compile(r"(?<!Log)\berror\b(?: C\d+)?:", re.IGNORECASE),
     re.compile(r"\bfatal\b", re.IGNORECASE),
     re.compile(r"Test Completed\. Result=\{Fail"),
-    re.compile(r"denied|unauthorized|manifest unknown|not found", re.IGNORECASE),
+    re.compile(r"denied|unauthorized|manifest unknown", re.IGNORECASE),
+    re.compile(r"Critical error|Assertion failed|Unhandled Exception"),
     re.compile(r"No space left on device", re.IGNORECASE),
 ]
 MAX_ERRORS = 8

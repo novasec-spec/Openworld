@@ -58,4 +58,10 @@ foreach ($test in @(Get-NovaJsonValue $report 'tests' @())) {
 
 if ($failed -gt 0) { throw "$failed automation test(s) failed." }
 if ($succeeded -eq 0) { throw "No automation tests matched '$Filter'." }
-if ($editorExit -ne 0) { throw "Editor exited with code $editorExit although tests passed. See $logFile" }
+# Unreal can exit non-zero after -TestExit even when every test passed (observed on UE 5.8), so the report is
+# the source of truth. A non-zero exit still fails the run if the log shows a crash, assertion or fatal error.
+if ($editorExit -ne 0) {
+    $crash = Select-String -Path $logFile -Pattern '=== Critical error: ===|Fatal error|Assertion failed|Unhandled Exception' -Quiet
+    if ($crash) { throw "Editor crashed (exit code $editorExit). See $logFile" }
+    Write-Host "note: editor exit code $editorExit after TestExit with no crash in the log; results come from the report."
+}

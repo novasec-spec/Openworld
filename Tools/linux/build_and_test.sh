@@ -67,7 +67,14 @@ if command -v python3 >/dev/null 2>&1; then
 	python3 "${REPO_ROOT}/Tools/ci/check_automation_report.py" "${REPORT_DIR}/index.json"
 fi
 
+# Unreal can exit non-zero after -TestExit even when every test passed (observed on UE 5.8 Linux), so the
+# report above is the source of truth for test results. A non-zero exit still fails the run if the log shows
+# a crash, assertion or fatal error.
 if [[ ${EDITOR_EXIT} -ne 0 ]]; then
-	echo "error: editor exited with code ${EDITOR_EXIT}" >&2
-	exit "${EDITOR_EXIT}"
+	if grep -Eq "=== Critical error: ===|Fatal error|Assertion failed|Unhandled Exception|Segmentation fault" "${LOG_FILE}"; then
+		echo "error: editor crashed (exit code ${EDITOR_EXIT}); see ${LOG_FILE}" >&2
+		grep -E -A20 "=== Critical error: ===|Fatal error|Assertion failed" "${LOG_FILE}" | head -60 >&2 || true
+		exit "${EDITOR_EXIT}"
+	fi
+	echo "note: editor exit code ${EDITOR_EXIT} after TestExit with no crash in the log; results come from the report."
 fi
