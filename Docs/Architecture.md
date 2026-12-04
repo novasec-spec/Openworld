@@ -27,7 +27,7 @@
 | `NovaVehicles` | M3 | Driving, damage, lights, doors, audio hooks | Chaos Vehicles |
 | `NovaAI` | M4 | Pedestrian and police behaviour near the player | StateTree, EQS, AI Perception, Smart Objects |
 | `NovaCrowd` / `NovaTraffic` | M4–M5 | Large-scale pedestrians and traffic | Mass Entity, ZoneGraph, Mass LOD |
-| `NovaLaw` | M6 | Crime detection, witnesses, wanted level, dispatch | Event bus, AI Perception |
+| `NovaLaw` | M1 core / M6 | Wanted model + subsystem (done); witnesses, dispatch, search (M6) | Event bus, DeveloperSettings, AI Perception |
 | `NovaMissions` | M6 | Data-driven missions, objectives, checkpoints | Primary Data Assets, event bus |
 | `NovaInventory` | M6 | Item definitions, containers | Primary Data Assets |
 | `NovaSave` | M6 | Save/load through a per-system serialisation interface | SaveGame |

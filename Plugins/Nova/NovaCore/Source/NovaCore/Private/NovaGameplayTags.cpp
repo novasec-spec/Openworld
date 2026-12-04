@@ -10,6 +10,8 @@ UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Crime, "Nova.Event.Crime", "Root channel fo
 UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Crime_Assault, "Nova.Event.Crime.Assault", "Physical attack on a person.");
 UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Crime_VehicleTheft, "Nova.Event.Crime.VehicleTheft", "Vehicle taken without permission.");
 UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Crime_Trespass, "Nova.Event.Crime.Trespass", "Entered a restricted area.");
+UE_DEFINE_GAMEPLAY_TAG_COMMENT(
+	Event_Law_WantedLevelChanged, "Nova.Event.Law.WantedLevelChanged", "Wanted level changed. Magnitude = new star count.");
 UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Mission, "Nova.Event.Mission", "Root channel for mission lifecycle events.");
 UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Mission_Started, "Nova.Event.Mission.Started", "A mission started.");
 UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Mission_Completed, "Nova.Event.Mission.Completed", "A mission completed.");

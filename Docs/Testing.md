@@ -6,12 +6,15 @@
 |---|---|---|---|
 | Repository hygiene | `Tools/ci/check_repo.py` | CI Lint | GitHub-hosted |
 | Formatting | clang-format 18 | CI Lint | GitHub-hosted |
-| Unit / logic | Automation Spec (`BEGIN_DEFINE_SPEC`) in `Private/Tests` | `Nova.*` | Self-hosted, headless (`-nullrhi`) |
+| Unit / logic | Automation Spec (`BEGIN_DEFINE_SPEC`) in `Private/Tests` | `Nova.*` | GitHub-hosted Ubuntu in Epic's engine container, headless (`-nullrhi`) |
 | Functional / gameplay | Functional Test actors in `/Game/NovaCity/Tests/Maps` | `Project.Functional Tests` | Self-hosted, with rendering (M2+) |
 | Performance | Gauntlet + CSV profiler on a fixed route | M2+ | Self-hosted GPU machine |
 
 ## Running locally
 
+```bash
+UE_ROOT=~/UnrealEngine Tools/linux/build_and_test.sh   # Ubuntu
+```
 ```powershell
 .\Tools\RunTests.ps1                     # all Nova.* tests, headless
 .\Tools\RunTests.ps1 -Filter Nova.Core   # one area
@@ -26,6 +29,7 @@ In the editor, open **Tools → Session Frontend → Automation** and filter for
 | `Nova.Core.EventBus.*` | Channel delivery, parent/child propagation, sibling isolation, invalid input, unlisten, owner-lifetime cleanup, re-entrancy |
 | `Nova.Character.Default input configuration` | Runtime input config: all actions present, Axis2D move, 16 bindings |
 | `Nova.Character.Gait.*` | Default run speed, sprint hold/release, walk toggle, sprint overriding walk |
+| `Nova.Law.WantedModel.*` | Heat to stars, crime-tag heat lookup, severity, star cap, evasion timing per star, resets on sighting or new crime, settings defaults |
 
 ## Definition of done (every feature)
 

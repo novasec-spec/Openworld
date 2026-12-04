@@ -8,7 +8,7 @@ An original open-world action-adventure game built with Unreal Engine 5 (C++ and
 
 ## Quick start (Windows)
 
-Requirements: Unreal Engine (version in `NovaCity.uproject` → `EngineAssociation`), Visual Studio 2022 with the
+Requirements: Unreal Engine 5.8, Visual Studio 2022 with the
 "Game development with C++" workload, Git and Git LFS. Details: [Docs/BuildEnvironment.md](Docs/BuildEnvironment.md).
 
 ```powershell
@@ -22,6 +22,12 @@ cd Openworld
 Then open `NovaCity.uproject`. If your installed engine version differs, right-click the `.uproject` →
 *Switch Unreal Engine version*. Follow [Docs/FirstRun.md](Docs/FirstRun.md) to get the player walking in the editor.
 
+## Verification without a local engine
+
+Every push compiles the code and runs the automation tests in Epic's Linux engine container on GitHub Actions.
+This needs a one-time setup of two repository secrets; see
+[Docs/BuildEnvironment.md](Docs/BuildEnvironment.md#linux-ci-with-epics-engine-container-no-local-unreal-needed).
+
 ## Repository layout
 
 | Path | Contents |
@@ -29,9 +35,10 @@ Then open `NovaCity.uproject`. If your installed engine version differs, right-c
 | `Source/NovaCity` | Thin primary game module (game mode) |
 | `Plugins/Nova/NovaCore` | Logging, native gameplay tags, gameplay event bus, shared interfaces |
 | `Plugins/Nova/NovaCharacter` | Third-person player character, input, interaction component |
+| `Plugins/Nova/NovaLaw` | Wanted level: crime heat, stars, evasion; event-driven |
 | `Config/` | Engine, game, input settings |
 | `Content/NovaCity/` | Project-owned assets (Git LFS) |
-| `Tools/` | Build, test and package scripts; `Tools/ci` repository checks |
+| `Tools/` | Build, test and package scripts (Windows `.ps1`, Ubuntu `linux/`); `Tools/ci` checks |
 | `.github/workflows/` | Lint (GitHub-hosted), Build and Test + Package (self-hosted Unreal runner) |
 | `Docs/` | Architecture, decisions (ADR), standards, roadmap, asset licences |
 

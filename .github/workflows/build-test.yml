@@ -5,15 +5,12 @@
 #   - Unreal Engine matching NovaCity.uproject EngineAssociation, Visual Studio 2022 C++ workload, Git LFS
 #   - Optional repository variable UE_ROOT (Settings > Secrets and variables > Actions > Variables)
 #
-# Security: this workflow never runs for pull requests from forks, so outside code cannot execute on the
-# build machine.
+# Security: manual trigger only, so outside contributors cannot run code on the build machine.
 name: Build and Test (Unreal)
 
+# Manual only until a Windows machine with Unreal Engine is registered as a runner (otherwise every push would
+# leave a job queued). Automatic verification runs in linux-build-test.yml.
 on:
-  push:
-    branches: [main, develop]
-  pull_request:
-    branches: [main, develop]
   workflow_dispatch:
 
 permissions:
@@ -26,7 +23,6 @@ concurrency:
 jobs:
   build-test:
     name: Compile + automation tests (Win64)
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, Windows, unreal]
     timeout-minutes: 240
     env:

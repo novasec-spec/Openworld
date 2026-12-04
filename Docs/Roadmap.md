@@ -13,9 +13,11 @@ compiled or tested on a UE machine), **Verified** (compiled, tests pass, evidenc
 | NovaCharacter: character, gaits, camera, input, interaction | Written, unverified | Compiles; `Nova.Character.*` tests pass; manual PIE: move, look, jump, sprint, crouch, walk |
 | Build, test and package scripts | Written, unverified | `Build.ps1`, `RunTests.ps1` and `Package.ps1` succeed on the dev machine |
 | CI: Lint (hosted) | Written | Green on GitHub |
-| CI: Build and Test, Package (self-hosted) | Written, unverified | Green run on the self-hosted `unreal` runner, logs uploaded |
+| CI: Build and Test, Package (self-hosted Windows) | Written, manual-only | Green run once a Windows `unreal` runner exists |
 | Docs: architecture, ADRs, standards, testing, licences | Done | Reviewed by the project owner |
-| Build machine specs recorded | Not started | `BuildEnvironment.md` table filled in |
+| CI: Build and Test (Linux container) | Written, waiting for Epic container secrets | Green run: compile + all `Nova.` tests |
+| NovaLaw core: wanted model, settings, subsystem | Written, unverified | Compiles; `Nova.Law.*` tests pass |
+| Windows dev or build machine | Not available | Needed from M2 for the editor, visuals and packaging (see BuildEnvironment.md) |
 
 ## M2: Visual vertical slice
 A forest region of about 1 km² (World Partition, PCG vegetation, Megascans terrain materials, river), one

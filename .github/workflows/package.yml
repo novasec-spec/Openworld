@@ -9,8 +9,9 @@ on:
         type: choice
         options: [Development, Shipping]
         default: Development
-  push:
-    tags: ["v*"]
+  # Tag-triggered releases are enabled once a Windows Unreal runner exists:
+  # push:
+  #   tags: ["v*"]
 
 permissions:
   contents: read

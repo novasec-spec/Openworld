@@ -1,0 +1,25 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "0.1.0",
+  "FriendlyName": "Nova Law",
+  "Description": "Law-enforcement simulation: crime reports, wanted level, evasion. Driven by gameplay events, not scripts.",
+  "Category": "Nova City",
+  "CreatedBy": "Nova City Project",
+  "CanContainContent": false,
+  "IsBetaVersion": false,
+  "Installed": false,
+  "Modules": [
+    {
+      "Name": "NovaLaw",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ],
+  "Plugins": [
+    {
+      "Name": "NovaCore",
+      "Enabled": true
+    }
+  ]
+}
