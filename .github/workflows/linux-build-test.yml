@@ -76,13 +76,26 @@ jobs:
         env:
           EPIC_GHCR_USER: ${{ secrets.EPIC_GHCR_USER }}
           EPIC_GHCR_TOKEN: ${{ secrets.EPIC_GHCR_TOKEN }}
-        run: echo "${EPIC_GHCR_TOKEN}" | docker login ghcr.io --username "${EPIC_GHCR_USER}" --password-stdin
+        run: |
+          set -o pipefail
+          echo "${EPIC_GHCR_TOKEN}" | docker login ghcr.io --username "${EPIC_GHCR_USER}" --password-stdin 2>&1 | tee "${RUNNER_TEMP}/login.log"
+
+      - name: Report login failure
+        if: failure() && steps.access.outputs.available == 'true'
+        run: python3 Tools/ci/annotate_failure.py "docker login" "${RUNNER_TEMP}/login.log" 10
 
       - name: Pull engine image
         if: steps.access.outputs.available == 'true'
         run: |
-          docker pull "${UE_IMAGE}"
-          df -h /mnt
+          set -o pipefail
+          docker pull "${UE_IMAGE}" 2>&1 | tee "${RUNNER_TEMP}/pull.log"
+          df -h /mnt | tee -a "${RUNNER_TEMP}/pull.log"
+
+      - name: Report pull failure
+        if: failure() && steps.access.outputs.available == 'true'
+        run: |
+          df -h / /mnt >> "${RUNNER_TEMP}/pull.log" || true
+          python3 Tools/ci/annotate_failure.py "docker pull" "${RUNNER_TEMP}/pull.log" 25
 
       - name: Compile and run tests in the container
         if: steps.access.outputs.available == 'true'
@@ -90,12 +103,21 @@ jobs:
           # The container runs as its unprivileged "ue4" user (Unreal refuses to run as root),
           # so the checkout must be writable for Intermediate/, Binaries/ and Saved/.
           chmod -R a+rwX "${GITHUB_WORKSPACE}"
+          set -o pipefail
           docker run --rm \
             -v "${GITHUB_WORKSPACE}:/project" \
             -w /project \
             -e TEST_FILTER \
             "${UE_IMAGE}" \
-            bash Tools/linux/build_and_test.sh
+            bash Tools/linux/build_and_test.sh 2>&1 | tee "${RUNNER_TEMP}/build.log"
+
+      - name: Report build or test failure
+        if: failure() && steps.access.outputs.available == 'true'
+        run: |
+          python3 Tools/ci/annotate_failure.py "build+test" "${RUNNER_TEMP}/build.log" 60
+          if [ -f Saved/Logs/NovaAutomation.log ]; then
+            python3 Tools/ci/annotate_failure.py "automation log" Saved/Logs/NovaAutomation.log 40
+          fi
 
       - name: Check test report
         if: steps.access.outputs.available == 'true'
