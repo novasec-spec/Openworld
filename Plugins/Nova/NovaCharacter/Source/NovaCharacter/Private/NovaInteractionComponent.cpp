@@ -82,7 +82,7 @@ void UNovaInteractionComponent::UpdateFocus()
 
 	TArray<FOverlapResult> Overlaps;
 	World->OverlapMultiByObjectType(Overlaps, OwnerActor->GetActorLocation(), FQuat::Identity, ObjectParams,
-	                                FCollisionShape::MakeSphere(InteractionRadius), QueryParams);
+		FCollisionShape::MakeSphere(InteractionRadius), QueryParams);
 
 	AActor* BestActor = nullptr;
 	float BestScore = -FLT_MAX;

@@ -98,8 +98,8 @@ void ANovaCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompo
 	UEnhancedInputComponent* Input = Cast<UEnhancedInputComponent>(PlayerInputComponent);
 	if (!Input)
 	{
-		UE_LOG(LogNova, Error, TEXT("%s requires EnhancedInputComponent. Check DefaultInputComponentClass in DefaultInput.ini."),
-		       *GetName());
+		UE_LOG(
+			LogNova, Error, TEXT("%s requires EnhancedInputComponent. Check DefaultInputComponentClass in DefaultInput.ini."), *GetName());
 		return;
 	}
 

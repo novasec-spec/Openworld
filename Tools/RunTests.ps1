@@ -19,19 +19,21 @@ $logFile = Join-Path $script:RepoRoot 'Saved\Logs\NovaAutomation.log'
 if (Test-Path $reportDir) { Remove-Item -Recurse -Force $reportDir }
 New-Item -ItemType Directory -Force -Path $reportDir | Out-Null
 
-$arguments = @(
-    $script:ProjectFile,
-    "-ExecCmds=Automation RunTests $Filter",
-    '-TestExit=Automation Test Queue Empty',
-    "-ReportExportPath=$reportDir",
-    "-abslog=$logFile",
-    '-unattended', '-nopause', '-nosplash', '-nosound', '-stdout', '-FullStdOutLogOutput'
-)
-if (-not $WithRendering) { $arguments += '-nullrhi' }
+# Built as one string: Unreal only reads a multi-word value when the value itself is quoted (-Key="a b"),
+# and Windows PowerShell 5.1 does not reliably preserve embedded quotes in argument arrays.
+$argumentLine = @(
+    "`"$script:ProjectFile`"",
+    "-ExecCmds=`"Automation RunTests $Filter`"",
+    '-TestExit="Automation Test Queue Empty"',
+    "-ReportExportPath=`"$reportDir`"",
+    "-abslog=`"$logFile`"",
+    '-unattended -nopause -nosplash -nosound -stdout -FullStdOutLogOutput'
+) -join ' '
+if (-not $WithRendering) { $argumentLine += ' -nullrhi' }
 
-Write-Host ">> $editorCmd $($arguments -join ' ')"
-& $editorCmd @arguments
-$editorExit = $LASTEXITCODE
+Write-Host ">> $editorCmd $argumentLine"
+$process = Start-Process -FilePath $editorCmd -ArgumentList $argumentLine -NoNewWindow -Wait -PassThru
+$editorExit = $process.ExitCode
 
 $indexFile = Join-Path $reportDir 'index.json'
 if (-not (Test-Path $indexFile)) {

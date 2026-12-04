@@ -45,8 +45,8 @@ UNovaInputConfig* UNovaInputConfig::CreateDefaultConfig(UObject* Outer)
 {
 	using namespace NovaInput;
 
-	UNovaInputConfig* Config = NewObject<UNovaInputConfig>(Outer, TEXT("NovaDefaultInputConfig"), RF_Transient);
-	UInputMappingContext* Context = NewObject<UInputMappingContext>(Config, TEXT("IMC_NovaDefault"), RF_Transient);
+	UNovaInputConfig* Config = NewObject<UNovaInputConfig>(Outer, NAME_None, RF_Transient);
+	UInputMappingContext* Context = NewObject<UInputMappingContext>(Config, NAME_None, RF_Transient);
 	Config->MappingContext = Context;
 
 	Config->MoveAction = MakeAction(Config, TEXT("IA_Move"), EInputActionValueType::Axis2D);
