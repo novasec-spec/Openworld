@@ -29,6 +29,10 @@
     {
       "Name": "NovaLaw",
       "Enabled": true
+    },
+    {
+      "Name": "NovaMissions",
+      "Enabled": true
     }
   ],
   "TargetPlatforms": [

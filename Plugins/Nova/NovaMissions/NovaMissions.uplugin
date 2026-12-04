@@ -1,0 +1,25 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "0.1.0",
+  "FriendlyName": "Nova Missions",
+  "Description": "Data-driven missions: objectives advanced by gameplay events, checkpoints, time limits, failure, and save state.",
+  "Category": "Nova City",
+  "CreatedBy": "Nova City Project",
+  "CanContainContent": true,
+  "IsBetaVersion": false,
+  "Installed": false,
+  "Modules": [
+    {
+      "Name": "NovaMissions",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ],
+  "Plugins": [
+    {
+      "Name": "NovaCore",
+      "Enabled": true
+    }
+  ]
+}

@@ -36,6 +36,7 @@ This needs a one-time setup of two repository secrets; see
 | `Plugins/Nova/NovaCore` | Logging, native gameplay tags, gameplay event bus, shared interfaces |
 | `Plugins/Nova/NovaCharacter` | Third-person player character, input, interaction component |
 | `Plugins/Nova/NovaLaw` | Wanted level: crime heat, stars, evasion; event-driven |
+| `Plugins/Nova/NovaMissions` | Data-driven missions: objectives, checkpoints, time limits, save state |
 | `Config/` | Engine, game, input settings |
 | `Content/NovaCity/` | Project-owned assets (Git LFS) |
 | `Tools/` | Build, test and package scripts (Windows `.ps1`, Ubuntu `linux/`); `Tools/ci` checks |

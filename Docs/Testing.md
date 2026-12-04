@@ -29,6 +29,7 @@ In the editor, open **Tools → Session Frontend → Automation** and filter for
 | `Nova.Core.EventBus.*` | Channel delivery, parent/child propagation, sibling isolation, invalid input, unlisten, owner-lifetime cleanup, re-entrancy |
 | `Nova.Character.Default input configuration` | Runtime input config: all actions present, Axis2D move, 16 bindings |
 | `Nova.Character.Gait.*` | Default run speed, sprint hold/release, walk toggle, sprint overriding walk |
+| `Nova.Missions.Run.*` | Start validation, counted objectives, event-tag filters, completion, fail events (incl. child channels), time limits, checkpoint retry, save/restore round-trip and rejection |
 | `Nova.Law.WantedModel.*` | Heat to stars, crime-tag heat lookup, severity, star cap, evasion timing per star, resets on sighting or new crime, settings defaults |
 
 ## Definition of done (every feature)
