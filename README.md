@@ -1,59 +1,67 @@
 # Nova City
 
-An original open-world action-adventure game built with Unreal Engine 5 (C++ and Blueprints).
+An original open-world city game for Android phones, made with [Godot 4](https://godotengine.org) (free,
+open source). Walk the streets, jump into a car and drive through a living city with traffic, pedestrians and a
+full day/night cycle. All characters, places and art are original.
 
-> **Status: Milestone 1 (Foundation), in progress.** The repository holds the project skeleton, the core
-> C++ systems (event bus, player character, interaction), automated tests and CI. No game content has been
-> authored yet. See [Docs/Roadmap.md](Docs/Roadmap.md) for what is verified and what is not.
+## Play it on your phone
 
-## Quick start (Windows)
+1. On your Android phone, open
+   **https://github.com/novasec-spec/openworld/releases/latest/download/NovaCity.apk**
+   (or the [Releases page](https://github.com/novasec-spec/openworld/releases) and tap `NovaCity.apk`).
+2. Open the downloaded file. Android asks once to allow installs from your browser: allow it, then tap
+   **Install**.
+3. New versions install over the old one the same way; your phone keeps the game up to date only when you
+   download the newer APK.
 
-Requirements: Unreal Engine 5.8, Visual Studio 2022 with the
-"Game development with C++" workload, Git and Git LFS. Details: [Docs/BuildEnvironment.md](Docs/BuildEnvironment.md).
+Needs Android 7.0 or newer on a 64-bit phone (almost every phone since 2017).
 
-```powershell
-git clone https://github.com/novasec-spec/Openworld.git
-cd Openworld
-.\Tools\Setup.ps1        # Git LFS + Visual Studio project files
-.\Tools\Build.ps1        # compiles NovaCityEditor Win64 Development
-.\Tools\RunTests.ps1     # runs all "Nova." automation tests headless
+### Controls
+
+| Touch | Keyboard | Action |
+| --- | --- | --- |
+| Left side of the screen: drag | W A S D / arrows | Walk, or drive and steer |
+| Right side of the screen: drag | Right mouse drag | Look around |
+| Push the stick all the way, or **RUN** | Shift | Run (on foot) / boost (in a car) |
+| **JUMP** / **BRAKE** | Space | Jump / handbrake |
+| **CAR** / **EXIT** | E or F | Get in the nearest car, or get out |
+
+## What is in v0.1
+
+- A procedurally built 7x7-block downtown: towers in the centre, lower buildings further out, a park, a
+  parking lot, roads with lane markings and crosswalks, sidewalks, street lamps and trees.
+- Third-person character with walk, run and jump, and a collision-aware camera.
+- Drivable cars with real suspension physics, steering, braking, handbrake and reverse.
+- Traffic that drives in lanes on the right and stops for obstacles, and pedestrians who walk the
+  sidewalks and jump out of the way of speeding cars.
+- A 12-minute day/night cycle: sunsets, moonlight, and lit office windows and shop fronts at night.
+- On-screen touch controls and a HUD with clock and speedometer.
+
+## How it is built
+
+Everything is built and tested by GitHub Actions ([`android.yml`](.github/workflows/android.yml)) on every
+push:
+
+1. **Tests**: headless Godot runs [`game/tests`](game/tests): city generation rules, path maths, day/night,
+   real car physics (forward, steering, reverse, parking brake) and a full gameplay loop on the real scene
+   (walk, enter a car, drive, exit).
+2. **Screenshots**: the game is rendered in software and the images are attached to the run and the release.
+3. **APK**: Godot exports a signed arm64 APK. Pushes to `main` publish it as a GitHub Release.
+
+The game is generated from code ([`game/scripts`](game/scripts)), so there are no binary assets to download
+or license. The earlier Unreal Engine 5 prototype is kept on the
+[`archive/unreal-5`](https://github.com/novasec-spec/openworld/tree/archive/unreal-5) branch.
+
+### Run it on a computer (optional)
+
+Install Godot 4.7 and open `game/project.godot`, or from a terminal:
+
+```sh
+godot --path game                                               # play
+godot --headless --path game --script res://tests/run_tests.gd  # run the tests
 ```
 
-Then open `NovaCity.uproject`. If your installed engine version differs, right-click the `.uproject` →
-*Switch Unreal Engine version*. Follow [Docs/FirstRun.md](Docs/FirstRun.md) to get the player walking in the editor.
+### Signing
 
-## Verification without a local engine
-
-Every push compiles the code and runs the automation tests in Epic's Linux engine container on GitHub Actions.
-This needs a one-time setup of two repository secrets; see
-[Docs/BuildEnvironment.md](Docs/BuildEnvironment.md#linux-ci-with-epics-engine-container-no-local-unreal-needed).
-
-## Repository layout
-
-| Path | Contents |
-|---|---|
-| `Source/NovaCity` | Thin primary game module (game mode) |
-| `Plugins/Nova/NovaCore` | Logging, native gameplay tags, gameplay event bus, shared interfaces |
-| `Plugins/Nova/NovaCharacter` | Third-person player character, input, interaction component |
-| `Plugins/Nova/NovaLaw` | Wanted level: crime heat, stars, evasion; event-driven |
-| `Plugins/Nova/NovaMissions` | Data-driven missions: objectives, checkpoints, time limits, save state |
-| `Config/` | Engine, game, input settings |
-| `Content/NovaCity/` | Project-owned assets (Git LFS) |
-| `Tools/` | Build, test and package scripts (Windows `.ps1`, Ubuntu `linux/`); `Tools/ci` checks |
-| `.github/workflows/` | Lint (GitHub-hosted), Build and Test + Package (self-hosted Unreal runner) |
-| `Docs/` | Architecture, decisions (ADR), standards, roadmap, asset licences |
-
-## Documentation
-
-- [Architecture](Docs/Architecture.md) and [decision records](Docs/ADR/)
-- [Coding standards](Docs/CodingStandards.md)
-- [Testing](Docs/Testing.md)
-- [Build environment and CI runner](Docs/BuildEnvironment.md)
-- [Asset licence register](Docs/AssetLicenses.md)
-- [Roadmap and acceptance criteria](Docs/Roadmap.md)
-
-## Legal
-
-Nova City is original intellectual property. Do not add characters, maps, logos, music or other material
-from existing games. Licensed third-party content must not be committed to this repository unless its licence
-allows redistribution; see [Docs/AssetLicenses.md](Docs/AssetLicenses.md).
+APKs are signed with a public sideload key so updates install over older builds; see
+[`game/android/README.md`](game/android/README.md). It is not suitable for the Play Store.

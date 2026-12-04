@@ -1,0 +1,165 @@
+# Tests the game and builds the Android APK on GitHub's servers. No local tools needed.
+# Every push to main publishes the APK as a GitHub Release, downloadable on a phone from:
+#   https://github.com/<owner>/<repo>/releases/latest/download/NovaCity.apk
+name: Test and build APK
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.7.2
+  GODOT_RELEASE: 4.7.2-stable
+  APP_VERSION: 0.1.0
+
+jobs:
+  build:
+    name: Test, screenshot, build APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write  # create the GitHub Release on main
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot and export templates
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_RELEASE }}-android
+
+      - name: Download Godot ${{ env.GODOT_RELEASE }}
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}"
+          mkdir -p ~/godot
+          curl -fsSL -o /tmp/godot.zip "$base/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          unzip -q -o /tmp/godot.zip -d ~/godot
+          curl -fsSL -o /tmp/templates.tpz "$base/Godot_v${GODOT_RELEASE}_export_templates.tpz"
+          dest=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p "$dest"
+          unzip -q -o -j /tmp/templates.tpz 'templates/android_*' 'templates/version.txt' -d "$dest"
+          rm /tmp/godot.zip /tmp/templates.tpz
+
+      - name: Set up Godot path
+        run: echo "GODOT=$HOME/godot/Godot_v${GODOT_RELEASE}_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Import project
+        run: |
+          set -o pipefail
+          "$GODOT" --headless --path game --import 2>&1 | tee import.log
+          if grep -E "SCRIPT ERROR|Parse Error|Compile Error" import.log; then
+            echo "::error title=Script errors during import::$(grep -E 'SCRIPT ERROR|Parse Error|Compile Error' import.log | head -n 5 | tr '\n' ' ')"
+            exit 1
+          fi
+
+      - name: Run tests
+        run: |
+          set -o pipefail
+          status=0
+          "$GODOT" --headless --path game --script res://tests/run_tests.gd 2>&1 | tee tests.log || status=$?
+          summary=$(grep -E "^[0-9]+ passed, [0-9]+ failed" tests.log || echo "no summary")
+          echo "### Tests: $summary" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then
+            grep -E "^(FAIL|  \[)|SCRIPT ERROR" tests.log | head -n 20 | while IFS= read -r line; do
+              echo "::error title=Test failure::$line"
+            done
+            echo "::error title=Tests failed::$summary (exit $status)"
+            exit 1
+          fi
+          echo "::notice title=Tests passed::$summary"
+
+      - name: Render screenshots
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri >/dev/null
+          xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT" --audio-driver Dummy --path game \
+            --rendering-driver opengl3 --script res://tools/screenshots.gd -- "$PWD/screenshots" 2>&1 | tail -n 20
+          ls screenshots
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots/*.png
+          if-no-files-found: error
+
+      - name: Prepare signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "${KEYSTORE_BASE64}" ]; then
+            echo "::add-mask::$KEYSTORE_PASSWORD"
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$KEYSTORE_ALIAS" >> "$GITHUB_ENV"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "Signing with the private key from repository secrets."
+          else
+            # Public sideload key (see game/android/README.md): lets new builds install over old ones.
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$PWD/game/android/sideload.keystore" >> "$GITHUB_ENV"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=novacity" >> "$GITHUB_ENV"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=novacity-sideload" >> "$GITHUB_ENV"
+            echo "Signing with the public sideload key."
+          fi
+
+      - name: Export Android APK
+        run: |
+          set -euo pipefail
+          tools/ci/configure_android.sh "$GODOT" "$ANDROID_HOME" "$JAVA_HOME_17_X64"
+          # Each build gets a higher version code so Android accepts it as an update.
+          sed -i "s/^version\/code=.*/version\/code=${GITHUB_RUN_NUMBER}/; s/^version\/name=.*/version\/name=\"${APP_VERSION}.${GITHUB_RUN_NUMBER}\"/" game/export_presets.cfg
+          mkdir -p build
+          "$GODOT" --headless --path game --export-release Android ../build/NovaCity.apk 2>&1 | tee export.log | grep -vE "^ADDING:" | tail -n 40 || true
+          if [ ! -s build/NovaCity.apk ]; then
+            grep -E "ERROR|Invalid|Unable|Missing" export.log | head -n 10 | while IFS= read -r line; do
+              echo "::error title=APK export::$line"
+            done
+            echo "::error title=APK export::No APK was produced"
+            exit 1
+          fi
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          "$apksigner" verify --print-certs build/NovaCity.apk | grep -E "Signer #1 certificate DN"
+          size=$(du -h build/NovaCity.apk | cut -f1)
+          echo "### APK: NovaCity.apk ($size), version ${APP_VERSION}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=APK built::NovaCity.apk ($size) version ${APP_VERSION}.${GITHUB_RUN_NUMBER}"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NovaCity-apk
+          path: build/NovaCity.apk
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="v${APP_VERSION}.${GITHUB_RUN_NUMBER}"
+          {
+            echo "**Install on Android:** open this page on your phone, tap **NovaCity.apk**, then open the download."
+            echo "Android asks once to allow installs from your browser: allow it, then tap Install."
+            echo
+            echo "Built from commit ${GITHUB_SHA::7}. Needs Android 7.0+ on a 64-bit phone."
+          } > notes.md
+          gh release create "$tag" build/NovaCity.apk screenshots/*.png \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Nova City ${APP_VERSION}.${GITHUB_RUN_NUMBER}" --notes-file notes.md --latest
+          echo "::notice title=Released::https://github.com/${GITHUB_REPOSITORY}/releases/tag/${tag}"

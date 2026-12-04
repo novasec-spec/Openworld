@@ -1,4 +1,0 @@
-# Custom labels used by the self-hosted Unreal build runner.
-self-hosted-runner:
-  labels:
-    - unreal
