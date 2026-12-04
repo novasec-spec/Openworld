@@ -121,20 +121,26 @@ jobs:
       - name: Export Android APK
         run: |
           set -euo pipefail
-          tools/ci/configure_android.sh "$GODOT" "$ANDROID_HOME" "$JAVA_HOME_17_X64"
+          # Runner logs are not always readable, so report the exact failing command as an annotation.
+          trap 'echo "::error title=APK export step failed::line $LINENO: $BASH_COMMAND (exit $?)"' ERR
+          jdk="${JAVA_HOME_17_X64:-${JAVA_HOME:-}}"
+          echo "::notice title=Android toolchain::SDK=${ANDROID_HOME:-unset} JDK=${jdk:-unset} build-tools=$(ls "${ANDROID_HOME:-/none}/build-tools" 2>/dev/null | tr '\n' ' ')"
+          tools/ci/configure_android.sh "$GODOT" "$ANDROID_HOME" "$jdk"
           # Each build gets a higher version code so Android accepts it as an update.
           sed -i "s/^version\/code=.*/version\/code=${GITHUB_RUN_NUMBER}/; s/^version\/name=.*/version\/name=\"${APP_VERSION}.${GITHUB_RUN_NUMBER}\"/" game/export_presets.cfg
           mkdir -p build
           "$GODOT" --headless --path game --export-release Android ../build/NovaCity.apk 2>&1 | tee export.log | grep -vE "^ADDING:" | tail -n 40 || true
           if [ ! -s build/NovaCity.apk ]; then
-            grep -E "ERROR|Invalid|Unable|Missing" export.log | head -n 10 | while IFS= read -r line; do
+            grep -E "ERROR|Invalid|Unable|Missing" export.log | head -n 10 | while IFS= read -r line || [ -n "$line" ]; do
               echo "::error title=APK export::$line"
             done
             echo "::error title=APK export::No APK was produced"
             exit 1
           fi
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
-          "$apksigner" verify --print-certs build/NovaCity.apk | grep -E "Signer #1 certificate DN"
+          "$apksigner" verify --print-certs build/NovaCity.apk > verify.log 2>&1 || {
+            echo "::error title=APK signature check failed::$(tail -n 3 verify.log | tr '\n' ' ')"; exit 1; }
+          grep -E "certificate DN" verify.log | head -n 1
           size=$(du -h build/NovaCity.apk | cut -f1)
           echo "### APK: NovaCity.apk ($size), version ${APP_VERSION}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_STEP_SUMMARY"
           echo "::notice title=APK built::NovaCity.apk ($size) version ${APP_VERSION}.${GITHUB_RUN_NUMBER}"
